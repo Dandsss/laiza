@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Uma Surpresa Para Você</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Estilo geral e da fonte */
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            /* Impede barras de rolagem */
+            cursor: none;
+            /* Esconde o cursor padrão para focar no efeito */
+            background-color: black;
+        }
+
+        .font-cursive {
+            font-family: 'Dancing Script', cursive;
+        }
+
+        /* Efeito de pulsação para o coração */
+        .pulsate {
+            animation: pulsate 1.5s infinite ease-in-out;
+        }
+
+        @keyframes pulsate {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.1);
+            }
+        }
+
+        /* Canvas para os efeitos visuais */
+        #effect-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            /* Coloca o canvas na frente do conteúdo inicial */
+            display: none;
+            /* Começa oculto */
+        }
+
+        /* Garante que o conteúdo inicial fique visível */
+        #content {
+            position: relative;
+            z-index: 20;
+        }
+    </style>
+</head>
+
+<body class="text-white flex items-center justify-center min-h-screen">
+
+    <!-- Canvas para os efeitos de chuva e partículas -->
+    <canvas id="effect-canvas"></canvas>
+
+    <!-- Conteúdo Principal -->
+    <div id="content" class="text-center transition-opacity duration-1000">
+
+        <!-- Visão Inicial com o Coração -->
+        <div id="initial-view">
+            <h1 class="text-4xl md:text-5xl font-cursive text-blue-400 mb-4">Tenho uma surpresa para você...</h1>
+            <button id="reveal-button"
+                class="text-6xl md:text-8xl text-blue-500 pulsate transition-transform duration-300 hover:scale-110"
+                style="cursor: pointer;">
+                💙
+            </button>
+            <p class="mt-4 text-lg text-gray-300">Clica no coração, minha gostosa</p>
+        </div>
+
+    </div>
+
+    <script>
+        // --- Lógica dos Efeitos Visuais ---
+
+        const revealButton = document.getElementById('reveal-button');
+        const initialView = document.getElementById('initial-view');
+        const content = document.getElementById('content');
+        const canvas = document.getElementById('effect-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Objeto para armazenar a posição do mouse
+        const mouse = {
+            x: null,
+            y: null
+        };
+
+        // Arrays para armazenar as gotas da chuva e as partículas do mouse
+        const particlesArray = [];
+        let drops = [];
+
+        // Evento de clique para iniciar a surpresa
+        revealButton.addEventListener('click', () => {
+            // Some com o conteúdo inicial
+            content.classList.add('opacity-0');
+
+            setTimeout(() => {
+                content.style.display = 'none';
+
+                // Mostra o canvas e inicia a animação
+                canvas.style.display = 'block';
+                setupCanvas();
+                animate(); // Inicia a animação principal
+
+            }, 500); // Tempo para a transição de opacidade
+        });
+
+        // Atualiza a posição do mouse
+        window.addEventListener('mousemove', (event) => {
+            mouse.x = event.x;
+            mouse.y = event.y;
+        });
+
+        // Desativa o efeito se o mouse sair da tela
+        window.addEventListener('mouseout', () => {
+            mouse.x = undefined;
+            mouse.y = undefined;
+        });
+
+        // Redimensiona o canvas quando a janela muda de tamanho
+        window.addEventListener('resize', setupCanvas);
+
+        // Função para configurar ou reconfigurar o canvas e a chuva
+        function setupCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            // Configurações da chuva de texto
+            const fontSize = 18;
+            const columns = canvas.width / fontSize;
+            drops = [];
+            for (let x = 0; x < columns; x++) {
+                drops[x] = 1;
+            }
+        }
+
+        // Classe para as partículas que seguem o mouse
+        class Particle {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.size = Math.random() * 2.5 + 1;
+                this.speedX = Math.random() * 3 - 1.5;
+                this.speedY = Math.random() * 3 - 1.5;
+                this.color = 'hsl(220, 100%, 70%)'; // Tom de azul vibrante
+                this.life = 0;
+                this.maxLife = Math.random() * 100 + 50; // Tempo de vida da partícula
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.life++;
+            }
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Função para gerenciar as partículas do mouse
+        function handleParticles() {
+            // Cria novas partículas na posição do mouse
+            if (mouse.x !== undefined && mouse.y !== undefined) {
+                for (let i = 0; i < 2; i++) {
+                    particlesArray.push(new Particle(mouse.x, mouse.y));
+                }
+            }
+
+            // Atualiza e desenha as partículas
+            for (let i = 0; i < particlesArray.length; i++) {
+                particlesArray[i].update();
+                particlesArray[i].draw();
+
+                // Remove partículas que já viveram o suficiente
+                if (particlesArray[i].life >= particlesArray[i].maxLife) {
+                    particlesArray.splice(i, 1);
+                    i--;
+                }
+            }
+        }
+
+        // Função para desenhar a chuva de texto
+        function drawMatrixRain() {
+            const text = "TE AMO";
+            const fontSize = 25;
+
+            // Fundo preto semi-transparente para criar o efeito de rastro
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#1451b8'; // Cor do texto (Azul escuro)
+            ctx.font = `${fontSize}px Inter`;
+            ctx.shadowColor = '#5353ec'; // Cor do brilho (Azul vibrante)
+            ctx.shadowBlur = 10;
+            for (let i = 0; i < drops.length; i++) {
+                    const randomChar = text[Math.floor(Math.random() * text.length)];
+                    const x = i * fontSize;
+                    const y = drops[i] * fontSize;
+                    ctx.fillText(randomChar, x, y);
+                    if (y > canvas.height && Math.random() > 0.775) {
+                        drops[i] = 0;
+                    }
+                    drops[i]++;
+            }
+            ctx.shadowBlur = 0; // Reseta o brilho
+        }
+
+        // Função para desenhar o texto que segue o mouse
+        function drawMouseText() {
+            if (mouse.x !== undefined && mouse.y !== undefined) {
+                ctx.font = "bold 30px 'Dancing Script', cursive";
+                ctx.fillStyle = '#b0e0e6'; // Azul claro (powderblue)
+                ctx.shadowColor = '#0000ff'; // Azul puro para o brilho
+                ctx.shadowBlur = 15;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('Eu te amo caralhinhos, obrigada por ser a melhor namorada do 🌎🤍', mouse.x, mouse.y);
+                // Reseta as configurações para não afetar outros desenhos
+                ctx.shadowBlur = 0;
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'alphabetic';
+            }
+        }
+
+        // Loop principal da animação
+        function animate() {
+            drawMatrixRain();
+            handleParticles();
+            drawMouseText();
+            requestAnimationFrame(animate);
+        }
+    </script>
+</body>
+
+</html>
